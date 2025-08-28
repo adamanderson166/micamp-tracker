@@ -1,13 +1,17 @@
 import React, { useState, useEffect } from 'react';
 import { Partner, FilterOptions, SortOptions } from './types';
+import { Bug } from './data/bugData';
 import { seedData } from './data/seedData';
+import { seedBugData } from './data/bugData';
 import { savePartners, loadPartners } from './utils/storageUtils';
 import { exportToCSV, importFromCSV } from './utils/csvUtils';
+import Sidebar from './components/Sidebar';
 import Toolbar from './components/Toolbar';
 import PartnerTable from './components/PartnerTable';
 import PartnerModal from './components/PartnerModal';
 import NotificationCenter from './components/NotificationCenter';
 import DashboardSummary from './components/DashboardSummary';
+import BugTracker from './components/BugTracker';
 import './App.css';
 
 function App() {
@@ -27,6 +31,8 @@ function App() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingPartner, setEditingPartner] = useState<Partner | null>(null);
   const [isAddingNew, setIsAddingNew] = useState(false);
+  const [activeTab, setActiveTab] = useState<'partners' | 'bugs'>('partners');
+  const [bugs, setBugs] = useState<Bug[]>([]);
 
   // Load partners from localStorage or seed data on component mount
   useEffect(() => {
@@ -36,6 +42,17 @@ function App() {
     } else {
       setPartners(seedData);
       savePartners(seedData);
+    }
+  }, []);
+
+  // Load bugs from localStorage or seed data on component mount
+  useEffect(() => {
+    const storedBugs = localStorage.getItem('micamp-bugs');
+    if (storedBugs) {
+      setBugs(JSON.parse(storedBugs));
+    } else {
+      setBugs(seedBugData);
+      localStorage.setItem('micamp-bugs', JSON.stringify(seedBugData));
     }
   }, []);
 
@@ -167,6 +184,23 @@ function App() {
     }
   };
 
+  // Bug management functions
+  const handleAddBug = (bug: Bug) => {
+    setBugs(prev => [...prev, bug]);
+  };
+
+
+
+  const handleDeleteBug = (id: string) => {
+    if (window.confirm('Are you sure you want to delete this bug?')) {
+      setBugs(prev => prev.filter(bug => bug.id !== id));
+    }
+  };
+
+  const handleUpdateBug = (bug: Bug) => {
+    setBugs(prev => prev.map(b => b.id === bug.id ? bug : b));
+  };
+
   // Save to localStorage whenever partners change
   useEffect(() => {
     if (partners.length > 0) {
@@ -174,47 +208,69 @@ function App() {
     }
   }, [partners]);
 
+  // Save to localStorage whenever bugs change
+  useEffect(() => {
+    if (bugs.length > 0) {
+      localStorage.setItem('micamp-bugs', JSON.stringify(bugs));
+    }
+  }, [bugs]);
+
   return (
-    <div className="min-h-screen bg-gray-50">
-      <div className="w-full px-2 sm:px-4 lg:px-6 py-4">
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200">
-          <div className="px-6 py-4 border-b border-gray-200">
-            <div className="flex items-center justify-between">
-              <div>
-                <h1 className="text-2xl font-bold text-gray-900">
-                  MiCamp Partner/ISO Tracker
-                </h1>
-                <p className="mt-1 text-sm text-gray-500">
-                  Track partners, agreements, deals, and follow-ups
-                </p>
+    <div className="min-h-screen bg-gray-50 flex">
+      <Sidebar activeTab={activeTab} onTabChange={setActiveTab} />
+      
+      <div className="flex-1">
+        {activeTab === 'partners' ? (
+          <div className="w-full px-2 sm:px-4 lg:px-6 py-4">
+            <div className="bg-white rounded-lg shadow-sm border border-gray-200">
+              <div className="px-6 py-4 border-b border-gray-200">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h1 className="text-2xl font-bold text-gray-900">
+                      MiCamp Partner/ISO Tracker
+                    </h1>
+                    <p className="mt-1 text-sm text-gray-500">
+                      Track partners, agreements, deals, and follow-ups
+                    </p>
+                  </div>
+                  <NotificationCenter partners={partners} />
+                </div>
               </div>
-              <NotificationCenter partners={partners} />
+              
+              <DashboardSummary partners={partners} />
+              
+              <Toolbar
+                onAdd={handleAddPartner}
+                onExport={handleExport}
+                onImport={handleImport}
+                onClearData={handleClearData}
+                filters={filters}
+                onFiltersChange={setFilters}
+                totalPartners={partners.length}
+                filteredCount={filteredPartners.length}
+              />
+              
+              <PartnerTable
+                partners={filteredPartners}
+                onEdit={handleEditPartner}
+                onDuplicate={handleDuplicatePartner}
+                onDelete={handleDeletePartner}
+                onUpdate={handleSavePartner}
+                sortOptions={sortOptions}
+                onSort={setSortOptions}
+              />
             </div>
           </div>
-          
-          <DashboardSummary partners={partners} />
-          
-          <Toolbar
-            onAdd={handleAddPartner}
-            onExport={handleExport}
-            onImport={handleImport}
-            onClearData={handleClearData}
-            filters={filters}
-            onFiltersChange={setFilters}
-            totalPartners={partners.length}
-            filteredCount={filteredPartners.length}
-          />
-          
-          <PartnerTable
-            partners={filteredPartners}
-            onEdit={handleEditPartner}
-            onDuplicate={handleDuplicatePartner}
-            onDelete={handleDeletePartner}
-            onUpdate={handleSavePartner}
-            sortOptions={sortOptions}
-            onSort={setSortOptions}
-          />
-        </div>
+        ) : (
+          <div className="w-full px-2 sm:px-4 lg:px-6 py-4">
+            <BugTracker
+              bugs={bugs}
+              onAddBug={handleAddBug}
+              onDeleteBug={handleDeleteBug}
+              onUpdateBug={handleUpdateBug}
+            />
+          </div>
+        )}
       </div>
 
       {isModalOpen && (

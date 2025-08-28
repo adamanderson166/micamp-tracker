@@ -1,6 +1,6 @@
 # MiCamp Partner/ISO Tracker
 
-A comprehensive web application for tracking partners, ISO agreements, deals, and follow-ups. Built with React, TypeScript, and Tailwind CSS.
+A comprehensive web application for tracking partners, ISO agreements, deals, follow-ups, and software bugs. Built with React, TypeScript, and Tailwind CSS.
 
 ## 🚀 Features
 
@@ -10,6 +10,7 @@ A comprehensive web application for tracking partners, ISO agreements, deals, an
 - **Deal Probability**: Track deal probability percentages with color-coded indicators
 - **Follow-up Management**: Set and track next follow-up dates with overdue alerts
 - **Owner Assignment**: Assign partners to team members (Adam, Micah, Mandi, Dante, Britt, Steph)
+- **Bug Tracking**: Comprehensive bug management system with status, severity, and priority tracking
 
 ### Advanced Features
 - **Inline Editing**: Click any cell to edit values directly in the table
@@ -76,10 +77,20 @@ A comprehensive web application for tracking partners, ISO agreements, deals, an
 - Get visual alerts for overdue follow-ups
 - Use the dashboard to see follow-up statistics
 
+### Bug Tracking
+- **Add New Bugs**: Create comprehensive bug reports with all required fields
+- **Track Status**: Monitor bugs through Open → In Progress → Fixed → Closed workflow
+- **Priority Management**: Set P1 (Critical) to P4 (Low) priority levels
+- **Severity Classification**: Categorize bugs as Critical, Major, Minor, or Low
+- **Assignment Tracking**: Assign bugs to developers (Dennis, Hellyton, Kevin Casas)
+- **Environment Tracking**: Record iOS, Safari, Chrome, and other platform details
+- **Comprehensive Fields**: Include steps to reproduce, expected vs actual results, attachments, and test results
+
 ### Filtering and Searching
 - Use the search bar to find partners by name, contact, or notes
 - Apply filters by owner, status, source, or follow-up due dates
 - Toggle advanced filters for more granular control
+- **Bug Filters**: Filter by status, severity, priority, assignee, and search terms
 
 ### Keyboard Shortcuts
 - **↑↓**: Navigate between rows
@@ -122,13 +133,17 @@ interface Partner {
 ```
 src/
 ├── components/          # React components
+│   ├── Sidebar.tsx         # Navigation sidebar
 │   ├── PartnerTable.tsx    # Main data table
 │   ├── PartnerModal.tsx    # Add/edit partner form
 │   ├── Toolbar.tsx         # Search, filters, actions
 │   ├── NotificationCenter.tsx  # Real-time notifications
-│   └── DashboardSummary.tsx   # Analytics dashboard
+│   ├── DashboardSummary.tsx   # Analytics dashboard
+│   └── BugTracker.tsx        # Bug tracking system
 ├── types/              # TypeScript type definitions
 ├── data/               # Seed data and utilities
+│   ├── seedData.ts         # Partner seed data
+│   └── bugData.ts          # Bug seed data
 ├── utils/              # Helper functions
 └── App.tsx             # Main application component
 ```
