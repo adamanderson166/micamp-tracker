@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Partner, FilterOptions, SortOptions } from './types';
+import { Partner, FilterOptions, SortOptions, Task, Objective, PipelineLead } from './types';
 import { Bug } from './data/bugData';
 import { seedData } from './data/seedData';
 import { seedBugData } from './data/bugData';
@@ -12,6 +12,10 @@ import PartnerModal from './components/PartnerModal';
 import NotificationCenter from './components/NotificationCenter';
 import DashboardSummary from './components/DashboardSummary';
 import BugTracker from './components/BugTracker';
+import KanbanBoard from './components/KanbanBoard';
+import ObjectivesTracker from './components/ObjectivesTracker';
+import PipelineView from './components/PipelineView';
+import AnalyticsDashboard from './components/AnalyticsDashboard';
 import './App.css';
 
 function App() {
@@ -31,8 +35,11 @@ function App() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingPartner, setEditingPartner] = useState<Partner | null>(null);
   const [isAddingNew, setIsAddingNew] = useState(false);
-  const [activeTab, setActiveTab] = useState<'partners' | 'bugs'>('partners');
+  const [activeTab, setActiveTab] = useState<'partners' | 'bugs' | 'tasks' | 'objectives' | 'pipeline' | 'analytics'>('partners');
   const [bugs, setBugs] = useState<Bug[]>([]);
+  const [tasks, setTasks] = useState<Task[]>([]);
+  const [objectives, setObjectives] = useState<Objective[]>([]);
+  const [leads, setLeads] = useState<PipelineLead[]>([]);
 
   // Load partners from localStorage or seed data on component mount
   useEffect(() => {
@@ -53,6 +60,30 @@ function App() {
     } else {
       setBugs(seedBugData);
       localStorage.setItem('micamp-bugs', JSON.stringify(seedBugData));
+    }
+  }, []);
+
+  // Load tasks from localStorage
+  useEffect(() => {
+    const storedTasks = localStorage.getItem('micamp-tasks');
+    if (storedTasks) {
+      setTasks(JSON.parse(storedTasks));
+    }
+  }, []);
+
+  // Load objectives from localStorage
+  useEffect(() => {
+    const storedObjectives = localStorage.getItem('micamp-objectives');
+    if (storedObjectives) {
+      setObjectives(JSON.parse(storedObjectives));
+    }
+  }, []);
+
+  // Load leads from localStorage
+  useEffect(() => {
+    const storedLeads = localStorage.getItem('micamp-leads');
+    if (storedLeads) {
+      setLeads(JSON.parse(storedLeads));
     }
   }, []);
 
@@ -201,6 +232,73 @@ function App() {
     setBugs(prev => prev.map(b => b.id === bug.id ? bug : b));
   };
 
+  // Task management functions
+  const handleAddTask = (task: Omit<Task, 'id' | 'createdAt' | 'updatedAt'>) => {
+    const newTask: Task = {
+      ...task,
+      id: Date.now().toString(),
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString()
+    };
+    setTasks(prev => [...prev, newTask]);
+  };
+
+  const handleUpdateTask = (task: Task) => {
+    setTasks(prev => prev.map(t => t.id === task.id ? task : t));
+  };
+
+  const handleDeleteTask = (taskId: string) => {
+    setTasks(prev => prev.filter(t => t.id !== taskId));
+  };
+
+  // Objective management functions
+  const handleAddObjective = (objective: Omit<Objective, 'id' | 'createdAt' | 'updatedAt'>) => {
+    const newObjective: Objective = {
+      ...objective,
+      id: Date.now().toString(),
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString()
+    };
+    setObjectives(prev => [...prev, newObjective]);
+  };
+
+  const handleUpdateObjective = (objective: Objective) => {
+    setObjectives(prev => prev.map(o => o.id === objective.id ? objective : o));
+  };
+
+  const handleDeleteObjective = (objectiveId: string) => {
+    setObjectives(prev => prev.filter(o => o.id !== objectiveId));
+  };
+
+  // Lead management functions
+  const handleAddLead = (lead: Omit<PipelineLead, 'id' | 'createdAt' | 'updatedAt'>) => {
+    const now = new Date().toISOString();
+    const newLead: PipelineLead = {
+      ...lead,
+      id: Date.now().toString(),
+      createdAt: now,
+      updatedAt: now,
+      stageHistory: [{
+        stage: lead.stage,
+        timestamp: now,
+        daysInPreviousStage: 0
+      }],
+      daysInPipeline: 0,
+      daysInCurrentStage: 0,
+      firstContactDate: now,
+      lastContactDate: now
+    };
+    setLeads(prev => [...prev, newLead]);
+  };
+
+  const handleUpdateLead = (lead: PipelineLead) => {
+    setLeads(prev => prev.map(l => l.id === lead.id ? lead : l));
+  };
+
+  const handleDeleteLead = (leadId: string) => {
+    setLeads(prev => prev.filter(l => l.id !== leadId));
+  };
+
   // Save to localStorage whenever partners change
   useEffect(() => {
     if (partners.length > 0) {
@@ -214,6 +312,27 @@ function App() {
       localStorage.setItem('micamp-bugs', JSON.stringify(bugs));
     }
   }, [bugs]);
+
+  // Save to localStorage whenever tasks change
+  useEffect(() => {
+    if (tasks.length > 0) {
+      localStorage.setItem('micamp-tasks', JSON.stringify(tasks));
+    }
+  }, [tasks]);
+
+  // Save to localStorage whenever objectives change
+  useEffect(() => {
+    if (objectives.length > 0) {
+      localStorage.setItem('micamp-objectives', JSON.stringify(objectives));
+    }
+  }, [objectives]);
+
+  // Save to localStorage whenever leads change
+  useEffect(() => {
+    if (leads.length > 0) {
+      localStorage.setItem('micamp-leads', JSON.stringify(leads));
+    }
+  }, [leads]);
 
   return (
     <div className="min-h-screen bg-gray-50 flex">
@@ -261,7 +380,7 @@ function App() {
               />
             </div>
           </div>
-        ) : (
+        ) : activeTab === 'bugs' ? (
           <div className="w-full px-2 sm:px-4 lg:px-6 py-4">
             <BugTracker
               bugs={bugs}
@@ -270,7 +389,38 @@ function App() {
               onUpdateBug={handleUpdateBug}
             />
           </div>
-        )}
+        ) : activeTab === 'tasks' ? (
+          <div className="w-full">
+            <KanbanBoard
+              tasks={tasks}
+              onTaskUpdate={handleUpdateTask}
+              onTaskAdd={handleAddTask}
+              onTaskDelete={handleDeleteTask}
+            />
+          </div>
+        ) : activeTab === 'objectives' ? (
+          <div className="w-full">
+            <ObjectivesTracker
+              objectives={objectives}
+              onObjectiveUpdate={handleUpdateObjective}
+              onObjectiveAdd={handleAddObjective}
+              onObjectiveDelete={handleDeleteObjective}
+            />
+          </div>
+        ) : activeTab === 'pipeline' ? (
+          <div className="w-full">
+            <PipelineView
+              leads={leads}
+              onLeadUpdate={handleUpdateLead}
+              onLeadAdd={handleAddLead}
+              onLeadDelete={handleDeleteLead}
+            />
+          </div>
+        ) : activeTab === 'analytics' ? (
+          <div className="w-full">
+            <AnalyticsDashboard leads={leads} />
+          </div>
+        ) : null}
       </div>
 
       {isModalOpen && (
